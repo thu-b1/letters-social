@@ -1,47 +1,250 @@
-const AVATAR_COLORS = [
-  "linear-gradient(135deg, #3b82f6, #1d4ed8)",
-  "linear-gradient(135deg, #8b5cf6, #6d28d9)",
-  "linear-gradient(135deg, #ec4899, #be185d)",
-  "linear-gradient(135deg, #10b981, #047857)",
-  "linear-gradient(135deg, #f59e0b, #d97706)"
+import { useRef, useState } from "react";
+
+const AVATAR_COLORS = ["#2563eb", "#7c3aed", "#db2777", "#059669", "#d97706"];
+
+const REACTIONS = [
+  { type: "like", emoji: "👍", label: "Thích", color: "#0866ff", bg: "#e7f3ff" },
+  { type: "love", emoji: "❤️", label: "Yêu thích", color: "#e11d48", bg: "#ffe4e6" },
+  { type: "haha", emoji: "😆", label: "Haha", color: "#d97706", bg: "#fef3c7" },
+  { type: "wow", emoji: "😮", label: "Wow", color: "#ca8a04", bg: "#fef9c3" }
 ];
 
-function getInitials(name) {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+function getInitials(name = "") {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return (parts[0] || "SV").slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function PostCard({ post, onLike }) {
+function PostCard({
+  post,
+  onLike,
+  onReact,
+  onAddComment,
+  onToggleSave,
+  onDelete
+}) {
   console.log("Render PostCard:", post.id);
+  const [showComments, setShowComments] = useState(
+    Boolean(post.comments && post.comments.length > 0)
+  );
+  const [commentText, setCommentText] = useState("");
+  const [showPicker, setShowPicker] = useState(false);
+  const [zoomImg, setZoomImg] = useState(null);
+  const closeTimerRef = useRef(null);
+
+  const images = post.images || [];
+  const commentsList = post.comments || [];
+  const currentReaction = REACTIONS.find(r => r.type === post.reaction);
+  const reactionCounts = post.reactions || { like: post.likes || 0, love: 0, haha: 0, wow: 0 };
+  const activeBadges = REACTIONS.filter(r => (reactionCounts[r.type] || 0) > 0);
   const avatarBg = AVATAR_COLORS[(post.id - 1) % AVATAR_COLORS.length];
+
+  function openPicker() {
+    clearTimeout(closeTimerRef.current);
+    setShowPicker(true);
+  }
+
+  function scheduleClosePicker() {
+    closeTimerRef.current = setTimeout(() => setShowPicker(false), 300);
+  }
+
+  function handleCommentSubmit(e) {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    onAddComment(post.id, commentText.trim());
+    setCommentText("");
+    setShowComments(true);
+  }
 
   return (
     <article className="post-card">
+      {/* Đầu thẻ bài viết */}
       <div className="post-meta">
         <div className="author-info">
           <div className="avatar" style={{ background: avatarBg }}>
-            {getInitials(post.author)}
+            {post.authorAvatarUrl ? (
+              <img src={post.authorAvatarUrl} alt={post.author} className="avatar-img-fill" />
+            ) : (
+              getInitials(post.author)
+            )}
           </div>
-          <div className="author-text">
+          <div>
             <strong>{post.author}</strong>
-            <span className="time-chip">🕒 {post.time}</span>
+            <div className="time-chip">{post.time}</div>
           </div>
         </div>
-        <span className="post-badge">Bài #{post.id}</span>
+
+        <div className="post-top-actions">
+          <button
+            type="button"
+            className={`icon-action-btn ${post.saved ? "saved" : ""}`}
+            onClick={() => onToggleSave(post.id)}
+          >
+            {post.saved ? "🔖 Đã lưu" : "🔖 Lưu"}
+          </button>
+          {post.isOwn && (
+            <button
+              type="button"
+              className="icon-action-btn"
+              onClick={() => onDelete(post.id)}
+              title="Xóa bài viết"
+            >
+              🗑️
+            </button>
+          )}
+        </div>
       </div>
 
-      <p className="post-content">{post.content}</p>
+      {/* Nội dung chữ & Ảnh tải từ máy */}
+      {post.content && <p className="post-content">{post.content}</p>}
 
-      <div className="post-actions">
-        <span className="likes-count">
-          <span className="heart-dot">♥</span> {post.likes} lượt thích
-        </span>
-        <button className="like-btn" onClick={() => onLike(post.id)}>
-          ♥ Thích
+      {images.length > 0 && (
+        <div className={`post-media-gallery layout-${Math.min(images.length, 2)}`}>
+          {images.map((src, idx) => (
+            <button
+              type="button"
+              key={idx}
+              className="post-media-tile"
+              onClick={() => setZoomImg(src)}
+            >
+              <img src={src} alt={`Ảnh bài viết ${idx + 1}`} />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Xem ảnh phóng to */}
+      {zoomImg && (
+        <div className="fb-modal-backdrop" onClick={() => setZoomImg(null)}>
+          <img src={zoomImg} alt="Phóng to" className="lightbox-img" />
+        </div>
+      )}
+
+      {/* Dòng thống kê số lượng từng cảm xúc */}
+      <div className="fb-post-stats">
+        <div className="fb-reaction-summary">
+          <div className="reaction-chips-row">
+            {activeBadges.map(item => (
+              <button
+                type="button"
+                key={item.type}
+                className={`reaction-count-chip ${post.reaction === item.type ? "mine" : ""}`}
+                onClick={() => onReact(post.id, item.type)}
+              >
+                <span>{item.emoji}</span>
+                <b>{reactionCounts[item.type]}</b>
+              </button>
+            ))}
+          </div>
+          <span>{post.likes} cảm xúc</span>
+        </div>
+
+        <button
+          type="button"
+          className="text-link-btn"
+          onClick={() => setShowComments(prev => !prev)}
+        >
+          {commentsList.length} bình luận
         </button>
       </div>
+
+      {/* Thanh nút Thả 4 cảm xúc & Bình luận */}
+      <div className="fb-action-bar">
+        <div
+          className="reaction-trigger-wrap"
+          onMouseEnter={openPicker}
+          onMouseLeave={scheduleClosePicker}
+        >
+          {showPicker && (
+            <div
+              className="fb-reaction-bridge"
+              onMouseEnter={openPicker}
+              onMouseLeave={scheduleClosePicker}
+            >
+              <div className="fb-reaction-popover">
+                {REACTIONS.map(item => (
+                  <button
+                    type="button"
+                    key={item.type}
+                    className="reaction-emoji-btn"
+                    title={item.label}
+                    onClick={() => {
+                      onReact(post.id, item.type);
+                      setShowPicker(false);
+                    }}
+                  >
+                    <span className="emoji-glyph">{item.emoji}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`fb-action-btn ${currentReaction ? "reacted" : ""}`}
+            style={
+              currentReaction
+                ? { color: currentReaction.color, background: currentReaction.bg }
+                : undefined
+            }
+            onClick={() => onLike(post.id)}
+          >
+            <span>{currentReaction ? currentReaction.emoji : "👍"}</span>
+            <span>{currentReaction ? currentReaction.label : "Thích"}</span>
+          </button>
+
+          <button
+            type="button"
+            className="fb-picker-chevron"
+            onClick={() => setShowPicker(prev => !prev)}
+            title="Chọn 1 trong 4 cảm xúc"
+          >
+            ▾
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="fb-action-btn"
+          onClick={() => setShowComments(prev => !prev)}
+        >
+          💬 Bình luận
+        </button>
+      </div>
+
+      {/* Khung bình luận */}
+      {showComments && (
+        <div className="fb-comments-area">
+          {commentsList.length > 0 && (
+            <ul className="fb-comment-list">
+              {commentsList.map(c => (
+                <li key={c.id} className="fb-comment-item">
+                  <div className="comment-avatar">{getInitials(c.author)}</div>
+                  <div className="comment-bubble">
+                    <strong>{c.author}</strong>
+                    <p>{c.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <form className="fb-comment-form" onSubmit={handleCommentSubmit}>
+            <input
+              type="text"
+              value={commentText}
+              onChange={e => setCommentText(e.target.value)}
+              placeholder="Viết bình luận..."
+            />
+            <button type="submit" disabled={!commentText.trim()}>
+              Gửi
+            </button>
+          </form>
+        </div>
+      )}
     </article>
   );
 }
+
 export default PostCard;
