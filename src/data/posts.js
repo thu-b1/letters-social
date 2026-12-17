@@ -55,7 +55,7 @@ export const initialPosts = [
     id: 5,
     author: "Võ Gia Huy",
     time: "13:45",
-    content: "Cùng hoàn thiện mạng xã hội Letters Social Mini! Mọi người thử Tìm kiếm không dấu, Đăng ảnh và Thả cảm xúc nhé.",
+    content: "Cùng hoàn thiện mạng xã hội Letters Social Mini! Mọi người thử Tìm kiếm, Đăng ảnh và Thả cảm xúc nhé.",
     images: [],
     likes: 23,
     reactions: { like: 14, love: 6, haha: 2, wow: 1 },

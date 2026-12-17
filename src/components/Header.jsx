@@ -64,7 +64,7 @@ function Header({
               type="text"
               value={searchQuery}
               onChange={e => onSearchChange(e.target.value)}
-              placeholder="Tìm tên (không dấu vẫn ra) hoặc nội dung..."
+              placeholder="Tìm"
             />
             {searchQuery && (
               <button
