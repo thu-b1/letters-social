@@ -102,3 +102,19 @@ App.jsx (Giữ State: posts, userProfile, showFeed, searchQuery, darkMode)
 ### ④ Trang Cá Nhân & Menu 3 Gạch (`ProfilePage.jsx` & `MenuDrawer.jsx`)
 - Dùng biến State `currentView` (`"feed"` hoặc `"profile"`) trong `App.jsx` để chuyển qua lại giữa **Bảng tin** và **Trang cá nhân** ngay tức thì không cần tải lại trang.
 - Trên **Trang cá nhân**, lọc riêng bài của mình bằng `posts.filter(p => p.isOwn)`, cho phép đổi ảnh đại diện từ máy (`📷`) và sửa Tên / Tiểu sử (tự đồng bộ tên mới lên mọi bài viết của mình).
+
+---
+
+## 6. Nâng Cấp Buổi 7 – Conditional Rendering (Letters Social Mini 3.0)
+
+1. **Bài 1 – Thông báo bảng tin trống (`if` trước `return` trong `NewsFeed.jsx`):**
+   - Khi `posts.length === 0`, return sớm `<p className="empty-feed">Chưa có bài viết nào. Hãy đăng bài đầu tiên!</p>`.
+2. **Bài 2 – Ẩn/hiện Form đăng bài (`? :` và `&&` trong `App.jsx`):**
+   - Dùng `showForm` để đổi nhãn nút (`✍️ Tạo bài viết` / `Đóng biểu mẫu`) và `{showForm && <CreatePostBox ... />}` (kèm Validation báo lỗi đỏ khi bấm Đăng bài mà bỏ trống).
+3. **Bài 3 – Xem thêm / Thu gọn bài dài (`PostCard.jsx`):**
+   - Bài có `post.content.length > 120` tự động cắt `slice(0, 120) + "..."` và hiện nút `Xem thêm` / `Thu gọn`.
+4. **Bài 4 & 5 – Lọc theo Chủ đề (`selectedTopic`) + Toggle Like (`liked`) & Lọc bài đã thích (`likedOnly`):**
+   - Thanh lọc `Chủ đề` (*Tất cả / Học tập / Công nghệ / Chia sẻ*) và checkbox `Chỉ xem bài đã thích` kết hợp trong một mảng `filteredPosts` duy nhất.
+   - Nút Like đổi nhãn `{post.liked ? "♥ Đã thích" : "♡ Thích"} ({post.likes})`, bấm lần 1 tăng 1, bấm lại giảm 1 (vẫn giữ bảng 4 cảm xúc).
+5. **Bài tập nâng cao (Mục 10):**
+   - Bộ đếm `Đang hiển thị X/Y bài viết` và nút `Xóa bộ lọc` (chỉ hiện khi có ít nhất 1 bộ lọc đang bật).

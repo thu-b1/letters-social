@@ -25,9 +25,11 @@ const INITIAL_OWN_POST = {
   id: 100,
   author: DEFAULT_USER.name,
   time: "07:45",
+  topic: "Chia sẻ",
   content: "Chào mừng mọi người đến với trang cá nhân của mình trên Letters Social!",
   images: [],
   likes: 15,
+  liked: false,
   reactions: { like: 10, love: 4, haha: 1, wow: 0 },
   reaction: null,
   saved: false,
@@ -35,19 +37,28 @@ const INITIAL_OWN_POST = {
   comments: []
 };
 
-// Cập nhật bất biến bộ đếm 4 cảm xúc (like, love, haha, wow)
+// Bài 5A: Cập nhật bất biến trạng thái liked (true/false), tổng likes và 4 cảm xúc
 function updatePostReaction(post, nextType) {
   const nextCounts = {
     ...(post.reactions || { like: post.likes || 0, love: 0, haha: 0, wow: 0 })
   };
-  if (post.reaction) {
-    nextCounts[post.reaction] = Math.max(0, (nextCounts[post.reaction] || 0) - 1);
+  const prevType = post.reaction || (post.liked ? "like" : null);
+
+  if (prevType) {
+    nextCounts[prevType] = Math.max(0, (nextCounts[prevType] || 0) - 1);
   }
   if (nextType) {
     nextCounts[nextType] = (nextCounts[nextType] || 0) + 1;
   }
+
   const total = Object.values(nextCounts).reduce((sum, n) => sum + n, 0);
-  return { ...post, reaction: nextType, reactions: nextCounts, likes: total };
+  return {
+    ...post,
+    liked: Boolean(nextType),
+    reaction: nextType,
+    reactions: nextCounts,
+    likes: total
+  };
 }
 
 function App() {
@@ -55,7 +66,13 @@ function App() {
   const [posts, setPosts] = useState([INITIAL_OWN_POST, ...initialPosts]);
   const [currentView, setCurrentView] = useState("feed"); // "feed" | "profile"
   const [editProfileOnOpen, setEditProfileOnOpen] = useState(false);
+
+  // Các State điều kiện của Buổi 5 & Buổi 7
   const [showFeed, setShowFeed] = useState(true);
+  const [showForm, setShowForm] = useState(false); // Bài 2: Ẩn/hiện Form đăng bài
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả"); // Bài 4: Lọc chủ đề
+  const [likedOnly, setLikedOnly] = useState(false); // Bài 5C: Chỉ xem bài đã thích
+
   const [onlySaved, setOnlySaved] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -63,7 +80,6 @@ function App() {
 
   console.log("Render App");
 
-  // Đồng bộ tiêu đề tab trình duyệt khi số lượng bài viết thay đổi (Buổi 5)
   useEffect(() => {
     document.title = `Letters Social - ${posts.length} bài viết`;
   }, [posts.length]);
@@ -72,21 +88,29 @@ function App() {
     document.body.classList.toggle("dark-mode", darkMode);
   }, [darkMode]);
 
-  // 1. Nút Thích mặc định & Thả 4 cảm xúc
+  // Bài 5A: Toggle Like hai chiều (Bấm Like tăng 1, bấm lại giảm 1)
   function handleLike(id) {
-    setPosts(prev =>
-      prev.map(p => (p.id === id ? updatePostReaction(p, p.reaction ? null : "like") : p))
+    setPosts(current =>
+      current.map(post =>
+        post.id === id
+          ? updatePostReaction(post, post.liked ? null : "like")
+          : post
+      )
     );
   }
 
   function handleReact(id, type) {
-    setPosts(prev =>
-      prev.map(p => (p.id === id ? updatePostReaction(p, p.reaction === type ? null : type) : p))
+    setPosts(current =>
+      current.map(post =>
+        post.id === id
+          ? updatePostReaction(post, post.reaction === type ? null : type)
+          : post
+      )
     );
   }
 
-  // 2. Đăng bài viết mới (có thể kèm ảnh chọn từ máy)
-  function handleCreatePost({ content, images = [] }) {
+  // Đăng bài viết mới
+  function handleCreatePost({ content, topic = "Học tập", images = [] }) {
     const timeStr = new Date().toLocaleTimeString("vi-VN", {
       hour: "2-digit",
       minute: "2-digit"
@@ -96,9 +120,11 @@ function App() {
       author: userProfile.name,
       authorAvatarUrl: userProfile.avatarUrl,
       time: `Vừa xong (${timeStr})`,
+      topic,
       content,
       images,
       likes: 0,
+      liked: false,
       reactions: { like: 0, love: 0, haha: 0, wow: 0 },
       reaction: null,
       saved: false,
@@ -107,37 +133,45 @@ function App() {
     };
     setPosts(prev => [newPost, ...prev]);
     setOnlySaved(false);
-    setSearchQuery("");
     setShowFeed(true);
   }
 
-  // 3. Bình luận, Lưu bài, Xóa bài
   function handleAddComment(postId, text) {
     const timeStr = new Date().toLocaleTimeString("vi-VN", {
       hour: "2-digit",
       minute: "2-digit"
     });
-    const newComment = { id: Date.now(), author: userProfile.name, time: timeStr, text };
+    const newComment = {
+      id: Date.now(),
+      author: userProfile.name,
+      time: timeStr,
+      text
+    };
     setPosts(prev =>
       prev.map(p =>
-        p.id === postId ? { ...p, comments: [...(p.comments || []), newComment] } : p
+        p.id === postId
+          ? { ...p, comments: [...(p.comments || []), newComment] }
+          : p
       )
     );
   }
 
   function handleToggleSave(id) {
-    setPosts(prev => prev.map(p => (p.id === id ? { ...p, saved: !p.saved } : p)));
+    setPosts(prev =>
+      prev.map(p => (p.id === id ? { ...p, saved: !p.saved } : p))
+    );
   }
 
   function handleDeletePost(id) {
     setPosts(prev => prev.filter(p => p.id !== id));
   }
 
-  // 4. Cập nhật thông tin hồ sơ cá nhân
   function handleUpdateUser(updates) {
     const nextName = updates.name || userProfile.name;
     const nextAvatar =
-      updates.avatarUrl !== undefined ? updates.avatarUrl : userProfile.avatarUrl;
+      updates.avatarUrl !== undefined
+        ? updates.avatarUrl
+        : userProfile.avatarUrl;
     setUserProfile(prev => ({
       ...prev,
       ...updates,
@@ -151,14 +185,34 @@ function App() {
     );
   }
 
-  // 5. Lọc danh sách bài viết (hỗ trợ tìm tên tiếng Việt không dấu)
+  // Bài tập nâng cao (Mục 10): Xóa bộ lọc
+  function handleResetFilters() {
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
+    setOnlySaved(false);
+    setSearchQuery("");
+  }
+
+  // Bài 4 + Bài 5C: Một khai báo filteredPosts duy nhất
   const filteredPosts = posts.filter(post => {
-    if (searchQuery.trim()) {
-      return matchViQuery(`${post.author} ${post.content}`, searchQuery);
-    }
-    if (onlySaved) return post.saved;
-    return true;
+    const matchTopic =
+      selectedTopic === "Tất cả" || post.topic === selectedTopic;
+    const matchLiked = !likedOnly || post.liked;
+    const matchSaved = !onlySaved || post.saved;
+    const matchSearch =
+      !searchQuery.trim() ||
+      matchViQuery(
+        `${post.author} ${post.content} ${post.topic || ""}`,
+        searchQuery
+      );
+    return matchTopic && matchLiked && matchSaved && matchSearch;
   });
+
+  const hasActiveFilter =
+    selectedTopic !== "Tất cả" ||
+    likedOnly ||
+    onlySaved ||
+    Boolean(searchQuery.trim());
 
   const myPosts = posts.filter(p => p.isOwn);
   const savedPosts = posts.filter(p => p.saved);
@@ -230,12 +284,18 @@ function App() {
           setCurrentView("feed");
           setOnlySaved(false);
           setShowFeed(true);
-          setTimeout(() => document.getElementById("fb-composer-textarea")?.focus(), 60);
+          setShowForm(true);
+          setTimeout(
+            () => document.getElementById("fb-composer-textarea")?.focus(),
+            60
+          );
         }}
         onResetData={() => {
-          setPosts([{ ...INITIAL_OWN_POST, author: userProfile.name }, ...initialPosts]);
-          setSearchQuery("");
-          setOnlySaved(false);
+          setPosts([
+            { ...INITIAL_OWN_POST, author: userProfile.name },
+            ...initialPosts
+          ]);
+          handleResetFilters();
           setCurrentView("feed");
           setShowFeed(true);
         }}
@@ -259,22 +319,72 @@ function App() {
         />
       ) : (
         <main className="fb-single-column">
-          <CreatePostBox
-            currentUser={userProfile}
-            onOpenProfile={() => setCurrentView("profile")}
-            onCreatePost={handleCreatePost}
-          />
+          {/* Bài 2 (Buổi 7): Ẩn/hiện Form đăng bài bằng toán tử ? : và && */}
+          <div className="form-toggle-bar">
+            <button
+              type="button"
+              className={`toggle-form-btn ${showForm ? "open" : ""}`}
+              onClick={() => setShowForm(v => !v)}
+            >
+              {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+            </button>
+          </div>
+
+          {showForm && (
+            <CreatePostBox
+              currentUser={userProfile}
+              onOpenProfile={() => setCurrentView("profile")}
+              onCreatePost={handleCreatePost}
+            />
+          )}
+
+          {/* Bài 4 + Bài 5C + Mục 10: Lọc Chủ đề, Lọc bài đã thích, Bộ đếm X/Y & Xóa bộ lọc */}
+          <section className="filter-toolbar">
+            <div className="filter-controls">
+              <div className="topic-select-group">
+                <label htmlFor="topic-filter">Chủ đề: </label>
+                <select
+                  id="topic-filter"
+                  value={selectedTopic}
+                  onChange={e => setSelectedTopic(e.target.value)}
+                >
+                  <option>Tất cả</option>
+                  <option>Học tập</option>
+                  <option>Công nghệ</option>
+                  <option>Chia sẻ</option>
+                </select>
+              </div>
+
+              <label className="liked-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={likedOnly}
+                  onChange={e => setLikedOnly(e.target.checked)}
+                />
+                Chỉ xem bài đã thích
+              </label>
+            </div>
+
+            <div className="filter-summary">
+              <span className="filter-count-text">
+                Đang hiển thị {filteredPosts.length}/{posts.length} bài viết
+              </span>
+
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  className="reset-filter-btn"
+                  onClick={handleResetFilters}
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
+            </div>
+          </section>
 
           {showFeed ? (
             <NewsFeed
               posts={filteredPosts}
-              totalCount={posts.length}
-              searchQuery={searchQuery}
-              onlySaved={onlySaved}
-              onClearFilters={() => {
-                setSearchQuery("");
-                setOnlySaved(false);
-              }}
               onLike={handleLike}
               onReact={handleReact}
               onAddComment={handleAddComment}

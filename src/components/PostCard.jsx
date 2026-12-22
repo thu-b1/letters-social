@@ -24,6 +24,7 @@ function PostCard({
   onDelete
 }) {
   console.log("Render PostCard:", post.id);
+  const [expanded, setExpanded] = useState(false);
   const [showComments, setShowComments] = useState(
     Boolean(post.comments && post.comments.length > 0)
   );
@@ -32,10 +33,19 @@ function PostCard({
   const [zoomImg, setZoomImg] = useState(null);
   const closeTimerRef = useRef(null);
 
+  // Bài 3 (Buổi 7): Kiểm tra bài viết dài > 120 ký tự để hiện Xem thêm / Thu gọn
+  const contentText = post.content || "";
+  const isLongPost = contentText.length > 120;
+
   const images = post.images || [];
   const commentsList = post.comments || [];
   const currentReaction = REACTIONS.find(r => r.type === post.reaction);
-  const reactionCounts = post.reactions || { like: post.likes || 0, love: 0, haha: 0, wow: 0 };
+  const reactionCounts = post.reactions || {
+    like: post.likes || 0,
+    love: 0,
+    haha: 0,
+    wow: 0
+  };
   const activeBadges = REACTIONS.filter(r => (reactionCounts[r.type] || 0) > 0);
   const avatarBg = AVATAR_COLORS[(post.id - 1) % AVATAR_COLORS.length];
 
@@ -63,13 +73,20 @@ function PostCard({
         <div className="author-info">
           <div className="avatar" style={{ background: avatarBg }}>
             {post.authorAvatarUrl ? (
-              <img src={post.authorAvatarUrl} alt={post.author} className="avatar-img-fill" />
+              <img
+                src={post.authorAvatarUrl}
+                alt={post.author}
+                className="avatar-img-fill"
+              />
             ) : (
               getInitials(post.author)
             )}
           </div>
           <div>
-            <strong>{post.author}</strong>
+            <div className="author-topic-row">
+              <strong>{post.author}</strong>
+              {post.topic && <span className="topic-badge">{post.topic}</span>}
+            </div>
             <div className="time-chip">{post.time}</div>
           </div>
         </div>
@@ -95,11 +112,30 @@ function PostCard({
         </div>
       </div>
 
-      {/* Nội dung chữ & Ảnh tải từ máy */}
-      {post.content && <p className="post-content">{post.content}</p>}
+      {/* Bài 3 (Buổi 7): Toán tử ? : và && cho Xem thêm / Thu gọn */}
+      {contentText && (
+        <div className="post-body-wrap">
+          <p className="post-content">
+            {expanded || !isLongPost
+              ? contentText
+              : contentText.slice(0, 120) + "..."}
+          </p>
+          {isLongPost && (
+            <button
+              type="button"
+              className="read-more-btn"
+              onClick={() => setExpanded(v => !v)}
+            >
+              {expanded ? "Thu gọn" : "Xem thêm"}
+            </button>
+          )}
+        </div>
+      )}
 
       {images.length > 0 && (
-        <div className={`post-media-gallery layout-${Math.min(images.length, 2)}`}>
+        <div
+          className={`post-media-gallery layout-${Math.min(images.length, 2)}`}
+        >
           {images.map((src, idx) => (
             <button
               type="button"
@@ -128,7 +164,9 @@ function PostCard({
               <button
                 type="button"
                 key={item.type}
-                className={`reaction-count-chip ${post.reaction === item.type ? "mine" : ""}`}
+                className={`reaction-count-chip ${
+                  post.reaction === item.type ? "mine" : ""
+                }`}
                 onClick={() => onReact(post.id, item.type)}
               >
                 <span>{item.emoji}</span>
@@ -148,7 +186,7 @@ function PostCard({
         </button>
       </div>
 
-      {/* Thanh nút Thả 4 cảm xúc & Bình luận */}
+      {/* Bài 5B (Buổi 7): Nhãn nút Like đổi theo post.liked + giữ bảng 4 cảm xúc */}
       <div className="fb-action-bar">
         <div
           className="reaction-trigger-wrap"
@@ -182,16 +220,19 @@ function PostCard({
 
           <button
             type="button"
-            className={`fb-action-btn ${currentReaction ? "reacted" : ""}`}
+            className={`fb-action-btn ${post.liked ? "reacted" : ""}`}
             style={
               currentReaction
                 ? { color: currentReaction.color, background: currentReaction.bg }
+                : post.liked
+                ? { color: "#e11d48", background: "#ffe4e6" }
                 : undefined
             }
             onClick={() => onLike(post.id)}
           >
-            <span>{currentReaction ? currentReaction.emoji : "👍"}</span>
-            <span>{currentReaction ? currentReaction.label : "Thích"}</span>
+            {currentReaction && currentReaction.type !== "like"
+              ? `${currentReaction.emoji} Đã thích · ${currentReaction.label} (${post.likes})`
+              : `${post.liked ? "♥ Đã thích" : "♡ Thích"} (${post.likes})`}
           </button>
 
           <button
