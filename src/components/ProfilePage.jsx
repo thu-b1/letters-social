@@ -10,6 +10,8 @@ function ProfilePage({
   onUpdateUser,
   onBackToFeed,
   onCreatePost,
+  sending = false,
+  sendError = "",
   onLike,
   onReact,
   onAddComment,
@@ -135,11 +137,24 @@ function ProfilePage({
       </section>
 
       {tab === "posts" && (
-        <CreatePostBox
-          currentUser={currentUser}
-          onOpenProfile={() => {}}
-          onCreatePost={onCreatePost}
-        />
+        <div className="form-api-wrapper">
+          {sending && (
+            <p className="api-banner sending" role="status">
+              Đang gửi bài viết...
+            </p>
+          )}
+          {sendError && (
+            <p className="api-banner error" role="alert">
+              {sendError}
+            </p>
+          )}
+          <CreatePostBox
+            currentUser={currentUser}
+            onOpenProfile={() => {}}
+            onCreatePost={onCreatePost}
+            sending={sending}
+          />
+        </div>
       )}
 
       {displayedPosts.length === 0 ? (

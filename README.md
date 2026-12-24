@@ -118,3 +118,19 @@ App.jsx (Giữ State: posts, userProfile, showFeed, searchQuery, darkMode)
    - Nút Like đổi nhãn `{post.liked ? "♥ Đã thích" : "♡ Thích"} ({post.likes})`, bấm lần 1 tăng 1, bấm lại giảm 1 (vẫn giữ bảng 4 cảm xúc).
 5. **Bài tập nâng cao (Mục 10):**
    - Bộ đếm `Đang hiển thị X/Y bài viết` và nút `Xóa bộ lọc` (chỉ hiện khi có ít nhất 1 bộ lọc đang bật).
+
+
+---
+
+## 7. Nâng Cấp Buổi 8 – React Kết Nối REST API (Letters Social Mini 4.0)
+
+1. **Lớp dịch vụ API (`src/services/postService.js` – Bài 1):**
+   - `getPosts(signal)`: Gọi `GET https://jsonplaceholder.typicode.com/posts?_limit=5`, kiểm tra `response.ok` và ánh xạ dữ liệu API (`id: api-...`, `author`, `topic: 'Công nghệ'`, `content: item.body`) về đúng cấu trúc `PostCard` hiện tại.
+   - `sendPost(post)`: Gọi `POST` gửi JSON `{ title: post.topic, body: post.content, userId: 1 }` và kiểm tra `response.ok`.
+2. **Tải bài viết bằng `useEffect` + `AbortController` & Giữ nguyên dữ liệu mẫu (`App.jsx` – Bài 2):**
+   - Dữ liệu mẫu 3.0 không bị mất; bài tải từ API được nối thêm qua `mergeUniquePosts(current, apiPosts)`. Nếu mạng lỗi, hiển thị thông báo lỗi và vẫn dùng được bài mẫu.
+3. **Gửi bài viết `POST` bất đồng bộ (`App.jsx` & `CreatePostBox.jsx` – Bài 2, Bài 3 & Nâng cao 7B):**
+   - Hàm `handleSubmit` trong `CreatePostBox.jsx` khai báo `async`, dùng `await onCreatePost(...)`. Nếu gửi POST thành công mới xóa trắng Form; nếu gửi POST lỗi thì hiện `sendError` và giữ nguyên nội dung Form để người dùng thử lại.
+4. **Bài tập nâng cao 7A & 7C:**
+   - **7A:** Nút **`🔄 Tải lại từ API`** có trạng thái Loading riêng (`reloading`) và dùng `Set` kiểm tra trùng `id` nên bấm tải lại nhiều lần không bị nhân đôi bài API.
+   - **7C:** Thống kê riêng số lượng **`📌 Cục bộ`** và **`🌐 API`** hiển thị theo Conditional Rendering (`&&`).

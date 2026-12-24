@@ -6,6 +6,7 @@ import ProfilePage from "./components/ProfilePage";
 import MenuDrawer from "./components/MenuDrawer";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
+import { getPosts, sendPost } from "./services/postService";
 import { matchViQuery } from "./utils/search";
 
 function getInitials(name = "") {
@@ -37,7 +38,13 @@ const INITIAL_OWN_POST = {
   comments: []
 };
 
-// Bài 5A: Cập nhật bất biến trạng thái liked (true/false), tổng likes và 4 cảm xúc
+// Tránh thêm trùng id của bài API khi tải lần đầu hoặc bấm "Tải lại từ API"
+function mergeUniquePosts(current, incoming) {
+  const existingIds = new Set(current.map(p => p.id));
+  const uniqueNew = incoming.filter(p => !existingIds.has(p.id));
+  return [...current, ...uniqueNew];
+}
+
 function updatePostReaction(post, nextType) {
   const nextCounts = {
     ...(post.reactions || { like: post.likes || 0, love: 0, haha: 0, wow: 0 })
@@ -67,11 +74,18 @@ function App() {
   const [currentView, setCurrentView] = useState("feed"); // "feed" | "profile"
   const [editProfileOnOpen, setEditProfileOnOpen] = useState(false);
 
-  // Các State điều kiện của Buổi 5 & Buổi 7
+  // State điều kiện Buổi 5 & Buổi 7
   const [showFeed, setShowFeed] = useState(true);
-  const [showForm, setShowForm] = useState(false); // Bài 2: Ẩn/hiện Form đăng bài
-  const [selectedTopic, setSelectedTopic] = useState("Tất cả"); // Bài 4: Lọc chủ đề
-  const [likedOnly, setLikedOnly] = useState(false); // Bài 5C: Chỉ xem bài đã thích
+  const [showForm, setShowForm] = useState(false);
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [likedOnly, setLikedOnly] = useState(false);
+
+  // State kết nối REST API của Buổi 8
+  const [loading, setLoading] = useState(true);
+  const [reloading, setReloading] = useState(false);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   const [onlySaved, setOnlySaved] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -80,15 +94,47 @@ function App() {
 
   console.log("Render App");
 
+  // Buổi 8 - Bài 2: GET danh sách bài viết từ REST API bằng useEffect + AbortController
   useEffect(() => {
-    document.title = `Letters Social - ${posts.length} bài viết`;
+    const controller = new AbortController();
+    async function loadPosts() {
+      try {
+        setLoading(true);
+        setError("");
+        const apiPosts = await getPosts(controller.signal);
+        setPosts(current => mergeUniquePosts(current, apiPosts));
+      } catch (err) {
+        if (err.name !== "AbortError") setError(err.message);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    loadPosts();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    document.title = `Letters Social Mini - ${posts.length} bài viết`;
   }, [posts.length]);
 
   useEffect(() => {
     document.body.classList.toggle("dark-mode", darkMode);
   }, [darkMode]);
 
-  // Bài 5A: Toggle Like hai chiều (Bấm Like tăng 1, bấm lại giảm 1)
+  // Buổi 8 - Nâng cao 7A: Nút "Tải lại từ API" có Loading riêng và không thêm trùng ID
+  async function handleReloadApi() {
+    try {
+      setReloading(true);
+      setError("");
+      const apiPosts = await getPosts();
+      setPosts(current => mergeUniquePosts(current, apiPosts));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReloading(false);
+    }
+  }
+
   function handleLike(id) {
     setPosts(current =>
       current.map(post =>
@@ -109,31 +155,47 @@ function App() {
     );
   }
 
-  // Đăng bài viết mới
-  function handleCreatePost({ content, topic = "Học tập", images = [] }) {
-    const timeStr = new Date().toLocaleTimeString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-    const newPost = {
-      id: Date.now(),
-      author: userProfile.name,
-      authorAvatarUrl: userProfile.avatarUrl,
-      time: `Vừa xong (${timeStr})`,
-      topic,
-      content,
-      images,
-      likes: 0,
-      liked: false,
-      reactions: { like: 0, love: 0, haha: 0, wow: 0 },
-      reaction: null,
-      saved: false,
-      isOwn: true,
-      comments: []
-    };
-    setPosts(prev => [newPost, ...prev]);
-    setOnlySaved(false);
-    setShowFeed(true);
+  // Buổi 8 - Bài 2 & Nâng cao 7B: POST bài viết lên REST API; lỗi giữ nguyên Form để thử lại
+  async function handleCreatePost(newPost) {
+    try {
+      setSending(true);
+      setSendError("");
+      await sendPost(newPost);
+
+      const timeStr = new Date().toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      const localPost = {
+        id: `local-${Date.now()}`,
+        author: newPost.author || userProfile.name,
+        authorAvatarUrl: userProfile.avatarUrl,
+        time: `Vừa xong (${timeStr})`,
+        topic: newPost.topic || "Học tập",
+        content: newPost.content,
+        images: newPost.images || [],
+        likes: 0,
+        liked: false,
+        reactions: { like: 0, love: 0, haha: 0, wow: 0 },
+        reaction: null,
+        saved: false,
+        isOwn: true,
+        comments: []
+      };
+
+      setPosts(current => [localPost, ...current]);
+      setShowForm(false);
+      setShowFeed(true);
+      setSelectedTopic("Tất cả");
+      setLikedOnly(false);
+      setOnlySaved(false);
+      return true;
+    } catch (err) {
+      setSendError(err.message);
+      return false;
+    } finally {
+      setSending(false);
+    }
   }
 
   function handleAddComment(postId, text) {
@@ -185,7 +247,6 @@ function App() {
     );
   }
 
-  // Bài tập nâng cao (Mục 10): Xóa bộ lọc
   function handleResetFilters() {
     setSelectedTopic("Tất cả");
     setLikedOnly(false);
@@ -193,7 +254,6 @@ function App() {
     setSearchQuery("");
   }
 
-  // Bài 4 + Bài 5C: Một khai báo filteredPosts duy nhất
   const filteredPosts = posts.filter(post => {
     const matchTopic =
       selectedTopic === "Tất cả" || post.topic === selectedTopic;
@@ -213,6 +273,10 @@ function App() {
     likedOnly ||
     onlySaved ||
     Boolean(searchQuery.trim());
+
+  // Buổi 8 - Nâng cao 7C: Đếm riêng số lượng bài API và bài cục bộ
+  const apiPostsCount = posts.filter(p => String(p.id).startsWith("api-")).length;
+  const localPostsCount = posts.length - apiPostsCount;
 
   const myPosts = posts.filter(p => p.isOwn);
   const savedPosts = posts.filter(p => p.saved);
@@ -298,6 +362,7 @@ function App() {
           handleResetFilters();
           setCurrentView("feed");
           setShowFeed(true);
+          handleReloadApi();
         }}
       />
 
@@ -311,6 +376,8 @@ function App() {
           onUpdateUser={handleUpdateUser}
           onBackToFeed={() => setCurrentView("feed")}
           onCreatePost={handleCreatePost}
+          sending={sending}
+          sendError={sendError}
           onLike={handleLike}
           onReact={handleReact}
           onAddComment={handleAddComment}
@@ -319,26 +386,67 @@ function App() {
         />
       ) : (
         <main className="fb-single-column">
-          {/* Bài 2 (Buổi 7): Ẩn/hiện Form đăng bài bằng toán tử ? : và && */}
-          <div className="form-toggle-bar">
-            <button
-              type="button"
-              className={`toggle-form-btn ${showForm ? "open" : ""}`}
-              onClick={() => setShowForm(v => !v)}
-            >
-              {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
-            </button>
+          {/* Thanh tác vụ: Nút Tạo bài viết + Nút Tải lại từ API + Thống kê bài Cục bộ / API */}
+          <div className="form-toggle-bar api-top-row">
+            <div className="top-action-btns">
+              <button
+                type="button"
+                className={`toggle-form-btn ${showForm ? "open" : ""}`}
+                onClick={() => {
+                  setShowForm(v => !v);
+                  setSendError("");
+                }}
+              >
+                {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+              </button>
+
+              <button
+                type="button"
+                className="reload-api-btn"
+                disabled={loading || reloading}
+                onClick={handleReloadApi}
+              >
+                {reloading ? "⏳ Đang tải lại..." : "🔄 Tải lại từ API"}
+              </button>
+            </div>
+
+            {/* Nâng cao 7C: Hiển thị số lượng bài cục bộ & bài API theo Conditional Rendering */}
+            <div className="source-stats-row">
+              {localPostsCount > 0 && (
+                <span className="source-chip local">
+                  📌 Cục bộ: {localPostsCount}
+                </span>
+              )}
+              {apiPostsCount > 0 && (
+                <span className="source-chip api">
+                  🌐 API: {apiPostsCount}
+                </span>
+              )}
+            </div>
           </div>
 
           {showForm && (
-            <CreatePostBox
-              currentUser={userProfile}
-              onOpenProfile={() => setCurrentView("profile")}
-              onCreatePost={handleCreatePost}
-            />
+            <div className="form-api-wrapper">
+              {sending && (
+                <p className="api-banner sending" role="status">
+                  Đang gửi bài viết...
+                </p>
+              )}
+              {sendError && (
+                <p className="api-banner error" role="alert">
+                  {sendError}
+                </p>
+              )}
+              <CreatePostBox
+                currentUser={userProfile}
+                onOpenProfile={() => setCurrentView("profile")}
+                onCreatePost={handleCreatePost}
+                sending={sending}
+              />
+            </div>
           )}
 
-          {/* Bài 4 + Bài 5C + Mục 10: Lọc Chủ đề, Lọc bài đã thích, Bộ đếm X/Y & Xóa bộ lọc */}
+          {/* Thanh lọc Chủ đề, Lọc bài đã thích, Bộ đếm X/Y & Xóa bộ lọc */}
           <section className="filter-toolbar">
             <div className="filter-controls">
               <div className="topic-select-group">
@@ -381,6 +489,20 @@ function App() {
               )}
             </div>
           </section>
+
+          {/* Buổi 8 - Bài 2: Trạng thái Loading & Error khi GET API */}
+          {(loading || reloading) && (
+            <p className="api-banner loading" role="status">
+              {reloading
+                ? "Đang tải lại bài viết từ API..."
+                : "Đang tải bài viết từ API..."}
+            </p>
+          )}
+          {error && (
+            <p className="api-banner error" role="alert">
+              {error}. Đang dùng dữ liệu mẫu.
+            </p>
+          )}
 
           {showFeed ? (
             <NewsFeed

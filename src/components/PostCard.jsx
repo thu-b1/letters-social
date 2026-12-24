@@ -47,7 +47,11 @@ function PostCard({
     wow: 0
   };
   const activeBadges = REACTIONS.filter(r => (reactionCounts[r.type] || 0) > 0);
-  const avatarBg = AVATAR_COLORS[(post.id - 1) % AVATAR_COLORS.length];
+  const idHash = String(post.id)
+    .split("")
+    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const avatarBg = AVATAR_COLORS[idHash % AVATAR_COLORS.length];
+  const isApiPost = String(post.id).startsWith("api-");
 
   function openPicker() {
     clearTimeout(closeTimerRef.current);
@@ -86,8 +90,9 @@ function PostCard({
             <div className="author-topic-row">
               <strong>{post.author}</strong>
               {post.topic && <span className="topic-badge">{post.topic}</span>}
+              {isApiPost && <span className="api-post-badge">API</span>}
             </div>
-            <div className="time-chip">{post.time}</div>
+            <div className="time-chip">{post.time || "Vừa tải"}</div>
           </div>
         </div>
 

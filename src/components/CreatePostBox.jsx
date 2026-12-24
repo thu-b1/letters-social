@@ -1,13 +1,17 @@
 import { useRef, useState } from "react";
 
-function CreatePostBox({ currentUser, onOpenProfile, onCreatePost }) {
+function CreatePostBox({
+  currentUser,
+  onOpenProfile,
+  onCreatePost,
+  sending = false
+}) {
   const [content, setContent] = useState("");
   const [topic, setTopic] = useState("Học tập");
   const [images, setImages] = useState([]);
   const [error, setError] = useState("");
   const fileInputRef = useRef(null);
 
-  // Chọn 1 hoặc nhiều ảnh từ máy tính bằng URL.createObjectURL
   function handleFileChange(e) {
     const files = Array.from(e.target.files || []).filter(f =>
       f.type.startsWith("image/")
@@ -22,24 +26,29 @@ function CreatePostBox({ currentUser, onOpenProfile, onCreatePost }) {
     setImages(prev => prev.filter((_, idx) => idx !== indexToRemove));
   }
 
-  // Validation: Form rỗng báo lỗi; hợp lệ thì tạo bài mới
-  function handleSubmit(e) {
+  // Bài 3 & Nâng cao 7B (Buổi 8): Khai báo async, await callback và chỉ reset khi gửi POST thành công
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!content.trim() && images.length === 0) {
+    const cleanContent = content.trim();
+
+    if (!cleanContent && images.length === 0) {
       setError("Vui lòng nhập nội dung bài viết hoặc chọn ảnh trước khi đăng!");
       return;
     }
 
-    onCreatePost({
-      content: content.trim(),
+    const ok = await onCreatePost({
+      author: currentUser.name,
       topic,
+      content: cleanContent,
       images
     });
 
-    setContent("");
-    setTopic("Học tập");
-    setImages([]);
-    setError("");
+    if (ok !== false) {
+      setContent("");
+      setTopic("Học tập");
+      setImages([]);
+      setError("");
+    }
   }
 
   return (
@@ -78,6 +87,7 @@ function CreatePostBox({ currentUser, onOpenProfile, onCreatePost }) {
             id="fb-composer-textarea"
             rows={3}
             value={content}
+            disabled={sending}
             onChange={e => {
               setContent(e.target.value);
               if (error) setError("");
@@ -88,7 +98,6 @@ function CreatePostBox({ currentUser, onOpenProfile, onCreatePost }) {
 
         {error && <p className="form-error">{error}</p>}
 
-        {/* Xem trước ảnh đã chọn từ máy */}
         {images.length > 0 && (
           <div className="composer-preview-grid">
             {images.map((src, idx) => (
@@ -111,6 +120,7 @@ function CreatePostBox({ currentUser, onOpenProfile, onCreatePost }) {
             <button
               type="button"
               className="composer-tool-btn photo-btn"
+              disabled={sending}
               onClick={() => fileInputRef.current?.click()}
             >
               🖼️ Ảnh
@@ -118,7 +128,11 @@ function CreatePostBox({ currentUser, onOpenProfile, onCreatePost }) {
 
             <label className="composer-topic-label">
               Chủ đề:
-              <select value={topic} onChange={e => setTopic(e.target.value)}>
+              <select
+                value={topic}
+                disabled={sending}
+                onChange={e => setTopic(e.target.value)}
+              >
                 <option value="Học tập">Học tập</option>
                 <option value="Công nghệ">Công nghệ</option>
                 <option value="Chia sẻ">Chia sẻ</option>
@@ -126,8 +140,8 @@ function CreatePostBox({ currentUser, onOpenProfile, onCreatePost }) {
             </label>
           </div>
 
-          <button type="submit" className="fb-post-submit">
-            Đăng bài
+          <button type="submit" className="fb-post-submit" disabled={sending}>
+            {sending ? "Đang gửi..." : "Đăng bài"}
           </button>
         </div>
       </form>
