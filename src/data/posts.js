@@ -1,3 +1,72 @@
+export const initialAccounts = [
+  {
+    id: "acc-0",
+    name: "Thư",
+    role: "Tài khoản chính",
+    district: "Quận Tân Phú, TP.HCM",
+    coords: [106.6281, 10.7751],
+    bio: "Sinh viên lớp Ứng dụng Web · Yêu thích ReactJS, REST API & Mapbox 🚀",
+    avatarColor: "#4f46e5",
+    coverBg: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%)",
+    avatarUrl: null
+  },
+  {
+    id: "acc-1",
+    name: "Nguyễn Minh Anh",
+    role: "Thành viên tích cực",
+    district: "Quận 3, TP.HCM",
+    coords: [106.6881, 10.7844],
+    bio: "Đam mê Conditional Rendering, chia sẻ kiến thức Frontend mỗi ngày ✨",
+    avatarColor: "#2563eb",
+    coverBg: "linear-gradient(135deg, #1d4ed8 0%, #0284c7 55%, #06b6d4 100%)",
+    avatarUrl: null
+  },
+  {
+    id: "acc-2",
+    name: "Trần Quốc Bảo",
+    role: "Lớp trưởng",
+    district: "TP. Thủ Đức, TP.HCM",
+    coords: [106.7718, 10.8506],
+    bio: "Khám phá hệ sinh thái Vite, tối ưu Component & kết nối API thực tế ⚡",
+    avatarColor: "#7c3aed",
+    coverBg: "linear-gradient(135deg, #6d28d9 0%, #9333ea 50%, #db2777 100%)",
+    avatarUrl: null
+  },
+  {
+    id: "acc-3",
+    name: "Lê Hoài Nam",
+    role: "Sinh viên CNTT",
+    district: "Quận Bình Thạnh, TP.HCM",
+    coords: [106.7109, 10.8015],
+    bio: "Thiết kế giao diện tái sử dụng bằng Props và bố cục linh hoạt 🧩",
+    avatarColor: "#db2777",
+    coverBg: "linear-gradient(135deg, #be185d 0%, #e11d48 50%, #f97316 100%)",
+    avatarUrl: null
+  },
+  {
+    id: "acc-4",
+    name: "Phạm Thu Hà",
+    role: "Đóng góp nổi bật",
+    district: "Quận 7, TP.HCM",
+    coords: [106.7218, 10.734],
+    bio: "Giữ chuẩn State bất biến, luồng dữ liệu một chiều & tích hợp bản đồ số 🗺️",
+    avatarColor: "#059669",
+    coverBg: "linear-gradient(135deg, #047857 0%, #059669 50%, #0284c7 100%)",
+    avatarUrl: null
+  },
+  {
+    id: "acc-5",
+    name: "Võ Gia Huy",
+    role: "Admin nhóm học tập",
+    district: "Quận 10, TP.HCM",
+    coords: [106.6679, 10.7726],
+    bio: "Đồng hành phát triển Letters Social Mini từ phiên bản 1.0 lên 4.1 🎯",
+    avatarColor: "#d97706",
+    coverBg: "linear-gradient(135deg, #b45309 0%, #ea580c 50%, #dc2626 100%)",
+    avatarUrl: null
+  }
+];
+
 export const initialPosts = [
   {
     id: 1,
@@ -66,7 +135,7 @@ export const initialPosts = [
     author: "Võ Gia Huy",
     time: "13:45",
     topic: "Chia sẻ",
-    content: "Cùng nâng cấp Letters Social Mini lên phiên bản 3.0! Mọi người thử lọc Chủ đề, lọc bài Đã thích và Xem thêm nhé.",
+    content: "Cùng nâng cấp Letters Social Mini lên phiên bản 4.1 tích hợp bản đồ Mapbox và trang Home riêng cho từng tài khoản nhé!",
     images: [],
     likes: 23,
     liked: false,

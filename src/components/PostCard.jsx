@@ -21,7 +21,8 @@ function PostCard({
   onReact,
   onAddComment,
   onToggleSave,
-  onDelete
+  onDelete,
+  onOpenAuthorHome
 }) {
   console.log("Render PostCard:", post.id);
   const [expanded, setExpanded] = useState(false);
@@ -52,6 +53,9 @@ function PostCard({
     .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const avatarBg = AVATAR_COLORS[idHash % AVATAR_COLORS.length];
   const isApiPost = String(post.id).startsWith("api-");
+  const placeName = post.location
+    ? post.location.name || post.location.address || "TP. Hồ Chí Minh"
+    : "";
 
   function openPicker() {
     clearTimeout(closeTimerRef.current);
@@ -75,20 +79,39 @@ function PostCard({
       {/* Đầu thẻ bài viết */}
       <div className="post-meta">
         <div className="author-info">
-          <div className="avatar" style={{ background: avatarBg }}>
-            {post.authorAvatarUrl ? (
-              <img
-                src={post.authorAvatarUrl}
-                alt={post.author}
-                className="avatar-img-fill"
-              />
-            ) : (
-              getInitials(post.author)
-            )}
-          </div>
+          <button
+            type="button"
+            className="avatar-click-btn"
+            onClick={() => onOpenAuthorHome?.(post.author)}
+            title={`Mở trang Home của ${post.author}`}
+          >
+            <div className="avatar" style={{ background: avatarBg }}>
+              {post.authorAvatarUrl ? (
+                <img
+                  src={post.authorAvatarUrl}
+                  alt={post.author}
+                  className="avatar-img-fill"
+                />
+              ) : (
+                getInitials(post.author)
+              )}
+            </div>
+          </button>
           <div>
             <div className="author-topic-row">
-              <strong>{post.author}</strong>
+              <button
+                type="button"
+                className="author-link-btn"
+                onClick={() => onOpenAuthorHome?.(post.author)}
+                title={`Mở trang Home của ${post.author}`}
+              >
+                <strong>{post.author}</strong>
+              </button>
+              {post.location && (
+                <span className="fb-checkin-headline">
+                  đang ở <strong className="checkin-place-name">📍 {placeName}</strong>
+                </span>
+              )}
               {post.topic && <span className="topic-badge">{post.topic}</span>}
               {isApiPost && <span className="api-post-badge">API</span>}
             </div>
@@ -230,14 +253,14 @@ function PostCard({
               currentReaction
                 ? { color: currentReaction.color, background: currentReaction.bg }
                 : post.liked
-                ? { color: "#e11d48", background: "#ffe4e6" }
+                ? { color: "#0866ff", background: "#e7f3ff" }
                 : undefined
             }
             onClick={() => onLike(post.id)}
           >
             {currentReaction && currentReaction.type !== "like"
-              ? `${currentReaction.emoji} Đã thích · ${currentReaction.label} (${post.likes})`
-              : `${post.liked ? "♥ Đã thích" : "♡ Thích"} (${post.likes})`}
+              ? `${currentReaction.emoji} ${currentReaction.label} (${post.likes})`
+              : `${post.liked ? "👍 Đã thích" : "👍 Thích"} (${post.likes})`}
           </button>
 
           <button

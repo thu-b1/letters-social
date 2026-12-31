@@ -7,17 +7,16 @@ function NewsFeed({
   onReact,
   onAddComment,
   onToggleSave,
-  onDelete
+  onDelete,
+  onOpenAuthorHome
 }) {
   console.log("Render NewsFeed");
 
-  // Theo dõi vòng đời Mount / Unmount của NewsFeed (Buổi 5)
   useEffect(() => {
     console.log("NewsFeed: effect setup");
     return () => console.log("NewsFeed: effect cleanup");
   }, []);
 
-  // Bài 1 (Buổi 7): Dùng if trước return khi bảng tin trống
   if (posts.length === 0) {
     return (
       <p className="empty-feed">
@@ -38,6 +37,7 @@ function NewsFeed({
             onAddComment={onAddComment}
             onToggleSave={onToggleSave}
             onDelete={onDelete}
+            onOpenAuthorHome={onOpenAuthorHome}
           />
         ))}
       </div>

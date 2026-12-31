@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
+import MapView from "./MapView";
 
 function CreatePostBox({
   currentUser,
+  attachedLocation = null,
+  onSelectLocation,
+  onClearAttachedLocation,
   onOpenProfile,
   onCreatePost,
   sending = false
@@ -9,6 +13,7 @@ function CreatePostBox({
   const [content, setContent] = useState("");
   const [topic, setTopic] = useState("Học tập");
   const [images, setImages] = useState([]);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef(null);
 
@@ -26,13 +31,12 @@ function CreatePostBox({
     setImages(prev => prev.filter((_, idx) => idx !== indexToRemove));
   }
 
-  // Bài 3 & Nâng cao 7B (Buổi 8): Khai báo async, await callback và chỉ reset khi gửi POST thành công
   async function handleSubmit(e) {
     e.preventDefault();
     const cleanContent = content.trim();
 
-    if (!cleanContent && images.length === 0) {
-      setError("Vui lòng nhập nội dung bài viết hoặc chọn ảnh trước khi đăng!");
+    if (!cleanContent && images.length === 0 && !attachedLocation) {
+      setError("Vui lòng nhập nội dung, chọn ảnh hoặc check-in vị trí trước khi đăng!");
       return;
     }
 
@@ -47,9 +51,14 @@ function CreatePostBox({
       setContent("");
       setTopic("Học tập");
       setImages([]);
+      setShowLocationPicker(false);
       setError("");
     }
   }
+
+  const locationDisplayName = attachedLocation
+    ? attachedLocation.name || attachedLocation.address || "TP. Hồ Chí Minh"
+    : "";
 
   return (
     <section className="fb-composer">
@@ -63,12 +72,34 @@ function CreatePostBox({
           onChange={handleFileChange}
         />
 
+        {/* Dòng hiển thị trạng thái Check-in giống hệt Facebook khi đã chọn vị trí */}
+        {attachedLocation && (
+          <div className="composer-checkin-status">
+            <span>
+              <strong>{currentUser.name}</strong> đang ở{" "}
+              <strong className="checkin-highlight">
+                📍 {locationDisplayName}
+              </strong>
+            </span>
+            {onClearAttachedLocation && (
+              <button
+                type="button"
+                className="clear-checkin-btn"
+                onClick={onClearAttachedLocation}
+                title="Bỏ vị trí check-in"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="composer-top">
           <button
             type="button"
             className="avatar-click-btn"
             onClick={onOpenProfile}
-            title="Vào trang cá nhân"
+            title={`Home của ${currentUser.name}`}
           >
             <div className="fb-user-avatar">
               {currentUser.avatarUrl ? (
@@ -98,6 +129,26 @@ function CreatePostBox({
 
         {error && <p className="form-error">{error}</p>}
 
+        {/* Khung Bản đồ tìm kiếm & click chọn vị trí Check-in ngay lúc đăng bài */}
+        {showLocationPicker && (
+          <div className="composer-map-picker">
+            <div className="composer-map-head">
+              <strong>📍 Tìm kiếm hoặc nhấn vào bản đồ để chọn vị trí Check-in</strong>
+              <button
+                type="button"
+                className="text-link-btn"
+                onClick={() => setShowLocationPicker(false)}
+              >
+                Xong ✓
+              </button>
+            </div>
+            <MapView
+              compactHeight={true}
+              onLocationChange={loc => onSelectLocation?.(loc)}
+            />
+          </div>
+        )}
+
         {images.length > 0 && (
           <div className="composer-preview-grid">
             {images.map((src, idx) => (
@@ -124,6 +175,17 @@ function CreatePostBox({
               onClick={() => fileInputRef.current?.click()}
             >
               🖼️ Ảnh
+            </button>
+
+            <button
+              type="button"
+              className={`composer-tool-btn checkin-btn ${
+                showLocationPicker || attachedLocation ? "active" : ""
+              }`}
+              disabled={sending}
+              onClick={() => setShowLocationPicker(v => !v)}
+            >
+              📍 Check in
             </button>
 
             <label className="composer-topic-label">

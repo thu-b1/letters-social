@@ -1,16 +1,12 @@
 function Header({
   currentUser,
   currentView,
-  onlySaved,
   searchQuery,
   onSearchChange,
   onGoHome,
-  onOpenSaved,
   onOpenProfile,
   showFeed,
-  onToggleFeed,
-  menuOpen,
-  onToggleMenu
+  onToggleFeed
 }) {
   function handleSubmit(e) {
     e.preventDefault();
@@ -19,7 +15,7 @@ function Header({
 
   return (
     <header className="fb-navbar">
-      {/* Trái: Logo máy bay giấy + Ô tìm kiếm không dấu */}
+      {/* Trái: Logo chữ T + Ô tìm kiếm */}
       <div className="fb-nav-left">
         <button
           type="button"
@@ -40,14 +36,8 @@ function Header({
                 </linearGradient>
               </defs>
               <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#lsGrad)" />
-              <path
-                d="M36.8 12.4L11.4 22.3C10.3 22.7 10.35 24.28 11.48 24.6L20.3 27.15L29.8 18.4L22.9 28.95L25.4 36.7C25.76 37.82 27.32 37.85 27.73 36.75L37.95 13.72C38.33 12.86 37.67 12.06 36.8 12.4Z"
-                fill="#FFFFFF"
-              />
-              <path
-                d="M15.5 11.5L16.35 13.65L18.5 14.5L16.35 15.35L15.5 17.5L14.65 15.35L12.5 14.5L14.65 13.65L15.5 11.5Z"
-                fill="#FDE047"
-              />
+              <rect x="13" y="13" width="22" height="5.8" rx="2.9" fill="#FFFFFF" />
+              <rect x="21.1" y="13" width="5.8" height="23" rx="2.9" fill="#FFFFFF" />
             </svg>
           </div>
           <div className="fb-brand-text">
@@ -82,36 +72,7 @@ function Header({
         </form>
       </div>
 
-      {/* Giữa: 3 Tab điều hướng chính */}
-      <nav className="fb-nav-center">
-        <button
-          type="button"
-          className={`fb-nav-tab ${
-            currentView === "feed" && !onlySaved ? "active" : ""
-          }`}
-          onClick={onGoHome}
-        >
-          🏠 Trang chủ
-        </button>
-        <button
-          type="button"
-          className={`fb-nav-tab ${
-            currentView === "feed" && onlySaved ? "active" : ""
-          }`}
-          onClick={onOpenSaved}
-        >
-          🔖 Đã lưu
-        </button>
-        <button
-          type="button"
-          className={`fb-nav-tab ${currentView === "profile" ? "active" : ""}`}
-          onClick={onOpenProfile}
-        >
-          👤 Cá nhân
-        </button>
-      </nav>
-
-      {/* Phải: Nút Ẩn/Hiện bảng tin + Avatar cá nhân + Nút Menu 3 gạch */}
+      {/* Phải: Nút Ẩn/Hiện bảng tin + Avatar cá nhân */}
       <div className="fb-nav-right">
         {currentView === "feed" && (
           <button
@@ -137,19 +98,6 @@ function Header({
             )}
           </div>
           <span>{currentUser.name}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`fb-hamburger-btn ${menuOpen ? "active" : ""}`}
-          onClick={onToggleMenu}
-          title="Menu lối tắt & Quản lý tài khoản"
-        >
-          <span className="hamburger-bars">
-            <i />
-            <i />
-            <i />
-          </span>
         </button>
       </div>
     </header>

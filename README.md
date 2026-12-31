@@ -134,3 +134,19 @@ App.jsx (Giữ State: posts, userProfile, showFeed, searchQuery, darkMode)
 4. **Bài tập nâng cao 7A & 7C:**
    - **7A:** Nút **`🔄 Tải lại từ API`** có trạng thái Loading riêng (`reloading`) và dùng `Set` kiểm tra trùng `id` nên bấm tải lại nhiều lần không bị nhân đôi bài API.
    - **7C:** Thống kê riêng số lượng **`📌 Cục bộ`** và **`🌐 API`** hiển thị theo Conditional Rendering (`&&`).
+
+
+---
+
+## 8. Nâng Cấp Buổi 9 – Tích Hợp Mapbox, Bố Cục Navigator Trái – Trang Phải, Home Từng Tài Khoản & Bản Đồ Footer
+
+1. **Tích hợp Mapbox GL JS & Geocoder (`src/components/MapView.jsx`):**
+   - Dùng `useRef` + `useEffect` khởi tạo bản đồ TP.HCM (`[106.7009, 10.7769]`), `NavigationControl`, `Marker` màu đỏ `#e63946` và `MapboxGeocoder` (*Tìm địa điểm...*) đặt đúng sau `const marker = ...`.
+   - Có hàm cleanup `map.off()`, `marker.remove()`, `map.remove()` khi ẩn bản đồ. Nếu chưa có `VITE_MAPBOX_TOKEN`, hiển thị `role="alert"` rõ ràng kèm ô dán nhanh Public Token (`pk.*`) ngay trên giao diện.
+2. **Gắn vị trí vào bài đăng (Bài 7 mở rộng):**
+   - Chọn điểm trên bản đồ → bấm **"Sử dụng vị trí này cho bài đăng"** → bài đăng mới lưu `location: { lng, lat }` và hiển thị **"📍 Có vị trí đính kèm"** trên `PostCard.jsx`.
+3. **Bố cục Bên trái Navigator – Bên phải Trang hiển thị & Home riêng từng tài khoản:**
+   - **Cột trái (`LeftNavigator.jsx`):** Điều hướng nhanh và danh sách **Home của từng tài khoản** (có thể bấm `+ Thêm` tạo tài khoản mới).
+   - **Khung phải (`.right-page-pane`):** Bấm vào tài khoản nào ở bên trái (hoặc bấm vào tên tác giả trên bài viết) sẽ mở ngay **Trang Home riêng** của tài khoản đó ở bên phải (có bài viết riêng, bản đồ khu vực riêng và nút *Chuyển sang dùng tài khoản này*).
+4. **Footer có Bản đồ (`Footer.jsx`):**
+   - Tích hợp bản đồ Mapbox trực tiếp ngay dưới chân trang kèm hiển thị tọa độ và nút lấy vị trí cho bài đăng.
